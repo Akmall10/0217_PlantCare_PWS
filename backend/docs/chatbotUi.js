@@ -240,7 +240,11 @@ router.get('/chatbot', (req, res) => {
                             <label for="plantJumlah">Jumlah Pot</label>
                             <input id="plantJumlah" type="number" min="1" value="1" required>
                         </div>
-                        <button class="btn" type="submit">Simpan Tanaman</button>
+                        <div class="field">
+                            <label for="plantInterval">Jadwal Siram (setiap N hari)</label>
+                            <input id="plantInterval" type="number" min="1" value="3" required>
+                        </div>
+                        <button class="btn" type="submit">Simpan Tanaman &amp; Jadwal</button>
                     </form>
                 </div>
                 <button class="btn btn-outline" id="logoutBtn" type="button">Logout</button>
@@ -351,8 +355,13 @@ router.get('/chatbot', (req, res) => {
         el('addPlantForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             try {
-                const katRes = await apiFetch('/api/kategori');
+                const [katRes, jnsRes] = await Promise.all([
+                    apiFetch('/api/kategori'),
+                    apiFetch('/api/jenis-perawatan')
+                ]);
                 const kategoriId = katRes.json.data?.[0]?.id;
+                const jenisList = jnsRes.json.data || [];
+                const jnsSiram = jenisList.find((j) => /(siram|nyiram)/i.test(j.nama)) || jenisList[0];
                 if (!kategoriId) {
                     appendMessage('assistant', 'Data kategori belum tersedia.', 'Sistem');
                     return;
@@ -369,12 +378,27 @@ router.get('/chatbot', (req, res) => {
                     appendMessage('assistant', json.message || 'Gagal menambah tanaman.', 'Error ' + res.status);
                     return;
                 }
+                const interval = Number(el('plantInterval').value) || 3;
+                if (jnsSiram && json.data?.id) {
+                    await apiFetch('/api/jadwal', {
+                        method: 'POST',
+                        body: JSON.stringify({
+                            tanaman_id: json.data.id,
+                            jenis_perawatan_id: jnsSiram.id,
+                            interval_hari: interval,
+                            tanggal_berikutnya: addDaysIso(1),
+                            jam_perawatan: '07:00',
+                            catatan: 'Jadwal otomatis saat tambah tanaman'
+                        })
+                    });
+                }
                 el('plantNama').value = '';
                 el('plantLokasi').value = '';
                 el('plantJumlah').value = '1';
+                el('plantInterval').value = '3';
                 el('addPlantForm').classList.add('hidden');
                 await refreshStats();
-                appendMessage('assistant', 'Tanaman "' + json.data.nama + '" berhasil ditambahkan ke database! Sekarang coba tanyakan koleksi tanaman Anda.', 'Sistem');
+                appendMessage('assistant', 'Tanaman "' + json.data.nama + '" dan jadwal ' + (jnsSiram ? jnsSiram.nama : 'perawatan') + ' (tiap ' + interval + ' hari) berhasil ditambahkan! Coba tanya "Jadwal terdekat" sekarang.', 'Sistem');
             } catch (_) {
                 appendMessage('assistant', 'Gagal terhubung ke server saat menambah tanaman.', 'Network Error');
             }
@@ -397,9 +421,9 @@ router.get('/chatbot', (req, res) => {
                 }
                 const katDaun = kategoris.find((k) => /daun/i.test(k.nama)) || kategoris[0];
                 const katBunga = kategoris.find((k) => /bunga/i.test(k.nama)) || kategoris[0];
-                const jnsSiram = jenisList.find((j) => /siram/i.test(j.nama)) || jenisList[0];
-                const jnsPupuk = jenisList.find((j) => /pupuk/i.test(j.nama)) || jenisList[0];
-                const jnsPangkas = jenisList.find((j) => /pangkas/i.test(j.nama)) || jenisList[0];
+                const jnsSiram = jenisList.find((j) => /(siram|nyiram)/i.test(j.nama)) || jenisList[0];
+                const jnsPupuk = jenisList.find((j) => /(pupuk|mupuk)/i.test(j.nama)) || jenisList[0];
+                const jnsPangkas = jenisList.find((j) => /(pangkas|mangkas)/i.test(j.nama)) || jenisList[0];
 
                 const samples = [
                     {

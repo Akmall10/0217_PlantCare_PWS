@@ -9,8 +9,9 @@ Repositori proyek akhir mata kuliah **Pengembangan Web Service (PWS)** — Unive
 - **Base URL API (Vercel):** https://0217-backend-pws.vercel.app
 - **Health Check:** https://0217-backend-pws.vercel.app/api/health
 - **Swagger UI (Online):** https://0217-backend-pws.vercel.app/api-docs
+- **Tampilan Chatbot AI (Online):** https://0217-backend-pws.vercel.app/chatbot
 - **Dokumen OpenAPI 3.0.3:** https://0217-backend-pws.vercel.app/openapi.json
-- **Postman Collection:** `backend/docs/PlantCare-API.postman_collection.json` (28 request + 131 contoh respons sukses/error)
+- **Postman Collection:** `backend/docs/PlantCare-API.postman_collection.json` (29 request + 134 contoh respons sukses/error)
 
 ---
 
@@ -24,7 +25,8 @@ Backend menerapkan **Layered Architecture** (`Routes → Middleware → Controll
 | **Keamanan & Akses** | `bcrypt` (cost 10), JWT (`accessToken` 15m, `refreshToken` 7d revocable + `jwtid`), RBAC (`admin`/`user`), `express-rate-limit` | Selesai |
 | **Arsitektur Berlapis** | `Routes → Middleware → Controller → Service → Repository → Model` + `AppError` | Selesai |
 | **Basis Data** | PostgreSQL (Supabase Cloud & Lokal), 7 tabel & 7 model Sequelize berelasi (`CASCADE` & `RESTRICT`) | Selesai |
-| **Dokumentasi API** | Swagger UI (`/api-docs`), OpenAPI 3.0.3 (`/openapi.json`), Postman Collection (28 endpoint) | Selesai |
+| **Dokumentasi API** | Swagger UI (`/api-docs`), OpenAPI 3.0.3 (`/openapi.json`), Postman Collection (29 endpoint) | Selesai |
+| **Chatbot AI (Nilai Tambah)** | `POST /api/chatbot` (OpenRouter.ai client + fallback berbasis data DB) & Web UI interaktif di `/chatbot` | Selesai |
 | **Pengujian Otomatis** | Swagger smoke test (3), Unit test mock repository (40), Integration test PostgreSQL (18) — Coverage **93.31% Stmts / 94.47% Lines** | Selesai |
 | **Deployment** | Vercel (Serverless Backend) + Supabase (Cloud PostgreSQL) + config PM2 & contoh Nginx | Selesai & Online |
 
@@ -151,7 +153,7 @@ Akses lokal saat server berjalan:
 
 ---
 
-## Dokumentasi Endpoint REST API (28 Endpoint)
+## Dokumentasi Endpoint REST API (29 Endpoint)
 
 Seluruh endpoint mengembalikan format respons JSON seragam:
 ```json
@@ -194,6 +196,7 @@ Endpoint terlindungi mewajibkan header `Authorization: Bearer <access_token>`.
 | `POST` | `/api/jurnal` | Tambah entri jurnal pertumbuhan (validasi nilai non-negatif & tanggal WIB) | User | `JRN-01`, `ROL-03` |
 | `PUT` | `/api/jurnal/:id` | Ubah entri jurnal (mempertahankan `foto_path` lama jika tidak dikirim) | User (Pemilik) | `JRN-04`, `ROL-03` |
 | `DELETE` | `/api/jurnal/:id` | Hapus entri jurnal milik sendiri | User (Pemilik) | `JRN-05`, `ROL-03` |
+| `POST` | `/api/chatbot` | Asisten chatbot perawatan tanaman (OpenRouter.ai + konteks tanaman & jadwal user) | Login | `CHT-01`..`CHT-02` |
 
 Kode status HTTP: `200`, `201`, `400`, `401`, `403`, `404`, `409`, `429` (rate limit), dan `500`.
 
@@ -213,8 +216,10 @@ Kode status HTTP: `200`, `201`, `400`, `401`, `403`, `404`, `409`, `429` (rate l
    - `JWT_SECRET=<secret-acak-1>`
    - `JWT_REFRESH_SECRET=<secret-acak-2>`
    - `ADMIN_PASSWORD=<password-admin-kuat>`
+   - `OPENROUTER_API_KEY=<opsional-api-key-openrouter>` *(opsional; tanpa API key, chatbot tetap berfungsi dengan mode asisten lokal berbasis data database)*
+   - `OPENROUTER_MODEL=openrouter/free` *(opsional)*
 4. Deploy. Skema 7 tabel dan seeding awal berjalan otomatis (*lazy init* idempotent) pada permintaan `/api/...` pertama, dengan koneksi SSL aktif otomatis di Vercel.
-5. **Hasil Deployment Aktif:** https://0217-backend-pws.vercel.app/api-docs
+5. **Hasil Deployment Aktif:** https://0217-backend-pws.vercel.app/api-docs dan Chatbot UI https://0217-backend-pws.vercel.app/chatbot
 
 *(Untuk deployment berbasis VPS/server mandiri, tersedia `backend/ecosystem.config.js` untuk PM2 dan `backend/docs/nginx-plantcare.conf` sebagai templat reverse proxy Nginx dengan `TRUST_PROXY=1`.)*
 
@@ -238,4 +243,5 @@ Kode status HTTP: `200`, `201`, `400`, `401`, `403`, `404`, `409`, `429` (rate l
 - Memisahkan seluruh 6 modul fitur (`auth`, `kategori`, `jenisPerawatan`, `tanaman`, `jadwal`, `jurnal`) ke **Layered Architecture** (`Controller → Service → Repository`) beserta kelas error terpusat `AppError`.
 - Menambahkan **7 suite unit test** (40 test menggunakan *mock repository*) dan memperluas **integration test** Jest/Supertest (18 test pada PostgreSQL terpisah `plantcare_test`), mencapai **61/61 test lulus** dengan coverage **93.31% Statements / 94.47% Lines**.
 - Berhasil **deploy online ke Vercel + Supabase** (terverifikasi login admin, JWT Authorize, dan CRUD di https://0217-backend-pws.vercel.app/api-docs).
-- Menambahkan **Postman Collection** (`PlantCare-API.postman_collection.json`, 28 request + 131 contoh respons sukses/error) serta konfigurasi PM2 dan contoh Nginx.
+- Menambahkan **Postman Collection** (`PlantCare-API.postman_collection.json`, 29 request + 134 contoh respons sukses/error) serta konfigurasi PM2 dan contoh Nginx.
+- Menambahkan fitur nilai tambah **Chatbot Asisten Perawatan Tanaman** (`POST /api/chatbot` berbasis klien **OpenRouter.ai** dengan konteks tanaman & jadwal pengguna serta *fallback* otomatis) lengkap dengan **tampilan web interaktif** di `/chatbot` beserta unit & integration test.

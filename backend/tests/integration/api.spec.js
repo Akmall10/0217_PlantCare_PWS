@@ -208,6 +208,33 @@ describe('Tanaman, jadwal, dan jurnal', () => {
     });
 });
 
+describe('Chatbot dan tampilan web /chatbot', () => {
+    test('halaman tampilan chatbot dapat dibuka secara publik (200 HTML)', async () => {
+        const res = await request(app).get('/chatbot');
+        expect(res.status).toBe(200);
+        expect(res.text).toContain('PlantCare AI Assistant');
+    });
+    test('POST /api/chatbot butuh JWT (401), tolak pesan kosong (400), dan balas saat login (200)', async () => {
+        expect((await request(app).post('/api/chatbot').send({ message: 'Halo' })).status).toBe(401);
+        expect((await request(app).post('/api/chatbot').set(auth(userA.accessToken)).send({ message: '' })).status).toBe(400);
+
+        const origKey = process.env.OPENROUTER_API_KEY;
+        delete process.env.OPENROUTER_API_KEY;
+        try {
+            const res = await request(app)
+                .post('/api/chatbot')
+                .set(auth(userA.accessToken))
+                .send({ message: 'Apa jadwal perawatan saya terdekat?' });
+            expect(res.status).toBe(200);
+            expect(res.body.success).toBe(true);
+            expect(typeof res.body.data.reply).toBe('string');
+            expect(res.body.data.context).toBeDefined();
+        } finally {
+            if (origKey !== undefined) process.env.OPENROUTER_API_KEY = origKey;
+        }
+    });
+});
+
 describe('Rate limiting', () => {
     test('permintaan melewati batas mendapat 429', async () => {
         const express = require('express');

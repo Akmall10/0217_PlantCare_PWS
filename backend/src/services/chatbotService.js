@@ -38,6 +38,14 @@ function buildContextSummary(plants, schedules) {
 function buildFallbackReply(message, plants, schedules) {
     const q = message.toLowerCase();
 
+    if (/(kuning|menguning|layu|busuk|sakit|hama)/.test(q)) {
+        return 'Daun menguning atau layu umumnya disebabkan oleh penyiraman berlebih (media terlalu basah), drainase pot kurang baik, atau cahaya yang tidak sesuai kategori tanaman. Periksa kelembaban tanah 2-3 cm di bawah permukaan sebelum menyiram, pangkas daun yang rusak, dan catat kondisinya di Jurnal Pertumbuhan (POST /api/jurnal).';
+    }
+
+    if (/(cahaya|matahari|indoor|outdoor|media|tanah)/.test(q)) {
+        return 'Sesuaikan penempatan tanaman dengan kategori kebutuhan cahayanya: cahaya rendah cocok di dalam ruangan teduh, sedang di dekat jendela dengan cahaya tidak langsung, dan tinggi untuk area terang/teras. Gunakan media tanam porous agar akar tidak tergenang.';
+    }
+
     if (/(jadwal|terdekat|kapan|perawatan|siram|pupuk)/.test(q)) {
         if (!schedules.length) {
             return 'Saat ini belum ada jadwal perawatan aktif yang tercatat. Anda dapat menambahkannya melalui endpoint POST /api/jadwal agar saya bisa mengingatkan jadwal berikutnya.';
@@ -56,14 +64,6 @@ function buildFallbackReply(message, plants, schedules) {
             `${idx + 1}. ${p.nama}${p.kategori_nama ? ` (${p.kategori_nama})` : ''} — ${p.jumlah} pot${p.lokasi ? ` di ${p.lokasi}` : ''}`
         ));
         return `Ringkasan koleksi Anda (${plants.length} tanaman, ${schedules.length} jadwal aktif):\n${list.join('\n')}`;
-    }
-
-    if (/(kuning|layu|busuk|sakit|daun|hama)/.test(q)) {
-        return 'Daun menguning atau layu umumnya disebabkan oleh penyiraman berlebih (media terlalu basah), drainase pot kurang baik, atau cahaya yang tidak sesuai kategori tanaman. Periksa kelembaban tanah 2-3 cm di bawah permukaan sebelum menyiram, pangkas daun yang rusak, dan catat kondisinya di Jurnal Pertumbuhan (POST /api/jurnal).';
-    }
-
-    if (/(cahaya|matahari|indoor|outdoor|media|tanah)/.test(q)) {
-        return 'Sesuaikan penempatan tanaman dengan kategori kebutuhan cahayanya: cahaya rendah cocok di dalam ruangan teduh, sedang di dekat jendela dengan cahaya tidak langsung, dan tinggi untuk area terang/teras. Gunakan media tanam porous agar akar tidak tergenang.';
     }
 
     if (/(halo|hai|hello|hi|selamat|mulai|bantu)/.test(q)) {

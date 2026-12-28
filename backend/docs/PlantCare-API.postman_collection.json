@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "PlantCare Backend PWS API (28 Endpoints)",
-    "description": "Koleksi Postman lengkap untuk 28 endpoint REST API PlantCare (Pengembangan Web Service). Login lewat POST /api/auth/login untuk mengisi {{accessToken}} dan {{refreshToken}} secara otomatis. Ganti {{baseUrl}} ke http://localhost:5000 untuk pengujian lokal.",
+    "name": "PlantCare Backend PWS API (29 Endpoints)",
+    "description": "Koleksi Postman lengkap untuk 29 endpoint REST API PlantCare (Pengembangan Web Service), termasuk Chatbot OpenRouter.ai. Login lewat POST /api/auth/login untuk mengisi {{accessToken}} dan {{refreshToken}} secara otomatis. Ganti {{baseUrl}} ke http://localhost:5000 untuk pengujian lokal.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -6604,6 +6604,171 @@
                 }
               ],
               "body": "{\n  \"success\": false,\n  \"message\": \"Kesalahan server.\",\n  \"data\": null\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Chatbot",
+      "item": [
+        {
+          "name": "POST /api/chatbot — Kirim pesan ke asisten chatbot perawatan tanaman (OpenRouter.ai)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/chatbot",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "chatbot"
+              ]
+            },
+            "description": "Menjawab pertanyaan perawatan tanaman berdasarkan konteks koleksi tanaman dan jadwal aktif milik pengguna. Menggunakan OpenRouter.ai bila OPENROUTER_API_KEY diatur, atau fallback asisten lokal berbasis data database. Tampilan web tersedia di GET /chatbot.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Apa jadwal perawatan saya terdekat?\",\n  \"history\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK - Respons chatbot berhasil dibuat",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/chatbot",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "chatbot"
+                  ]
+                },
+                "description": "Menjawab pertanyaan perawatan tanaman berdasarkan konteks koleksi tanaman dan jadwal aktif milik pengguna. Menggunakan OpenRouter.ai bila OPENROUTER_API_KEY diatur, atau fallback asisten lokal berbasis data database. Tampilan web tersedia di GET /chatbot.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"message\": \"Apa jadwal perawatan saya terdekat?\",\n  \"history\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": true,\n  \"message\": \"Respons chatbot berhasil dibuat\",\n  \"data\": {\n    \"reply\": \"Berikut jadwal perawatan aktif terdekat Anda...\",\n    \"source\": \"openrouter\",\n    \"model\": \"openrouter/free\",\n    \"context\": {\n      \"total_tanaman\": 2,\n      \"total_jadwal_aktif\": 3\n    }\n  }\n}"
+            },
+            {
+              "name": "400 Bad Request - Pesan kosong atau melebihi 1000 karakter",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/chatbot",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "chatbot"
+                  ]
+                },
+                "description": "Menjawab pertanyaan perawatan tanaman berdasarkan konteks koleksi tanaman dan jadwal aktif milik pengguna. Menggunakan OpenRouter.ai bila OPENROUTER_API_KEY diatur, atau fallback asisten lokal berbasis data database. Tampilan web tersedia di GET /chatbot.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"message\": \"Apa jadwal perawatan saya terdekat?\",\n  \"history\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Bad Request",
+              "code": 400,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Pesan kosong atau melebihi 1000 karakter\",\n  \"data\": null\n}"
+            },
+            {
+              "name": "401 Unauthorized - Access token tidak ditemukan atau tidak valid",
+              "originalRequest": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/chatbot",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "chatbot"
+                  ]
+                },
+                "description": "Menjawab pertanyaan perawatan tanaman berdasarkan konteks koleksi tanaman dan jadwal aktif milik pengguna. Menggunakan OpenRouter.ai bila OPENROUTER_API_KEY diatur, atau fallback asisten lokal berbasis data database. Tampilan web tersedia di GET /chatbot.",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"message\": \"Apa jadwal perawatan saya terdekat?\",\n  \"history\": []\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json; charset=utf-8"
+                }
+              ],
+              "body": "{\n  \"success\": false,\n  \"message\": \"Access token tidak ditemukan atau tidak valid\",\n  \"data\": null\n}"
             }
           ]
         }

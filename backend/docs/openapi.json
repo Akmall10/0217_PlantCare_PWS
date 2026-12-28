@@ -32,6 +32,9 @@
     },
     {
       "name": "Jurnal Pertumbuhan"
+    },
+    {
+      "name": "Chatbot"
     }
   ],
   "paths": {
@@ -3004,6 +3007,62 @@
           }
         }
       }
+    },
+    "/api/chatbot": {
+      "post": {
+        "tags": [
+          "Chatbot"
+        ],
+        "summary": "Kirim pesan ke asisten chatbot perawatan tanaman (OpenRouter.ai)",
+        "description": "Menjawab pertanyaan perawatan tanaman berdasarkan konteks koleksi tanaman dan jadwal aktif milik pengguna. Menggunakan OpenRouter.ai bila OPENROUTER_API_KEY diatur, atau fallback asisten lokal berbasis data database. Tampilan web tersedia di GET /chatbot.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatbotRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Respons chatbot berhasil dibuat",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatbotResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Pesan kosong atau melebihi 1000 karakter",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Access token tidak ditemukan atau tidak valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3535,6 +3594,83 @@
             }
           }
         ]
+      },
+      "ChatbotRequest": {
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "properties": {
+          "message": {
+            "type": "string",
+            "example": "Apa jadwal perawatan saya terdekat?"
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "user",
+                    "assistant"
+                  ]
+                },
+                "content": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        }
+      },
+      "ChatbotResponse": {
+        "type": "object",
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "example": true
+          },
+          "message": {
+            "type": "string",
+            "example": "Respons chatbot berhasil dibuat"
+          },
+          "data": {
+            "type": "object",
+            "properties": {
+              "reply": {
+                "type": "string",
+                "example": "Berikut jadwal perawatan aktif terdekat Anda..."
+              },
+              "source": {
+                "type": "string",
+                "enum": [
+                  "openrouter",
+                  "fallback"
+                ],
+                "example": "openrouter"
+              },
+              "model": {
+                "type": "string",
+                "example": "openrouter/free"
+              },
+              "context": {
+                "type": "object",
+                "properties": {
+                  "total_tanaman": {
+                    "type": "integer",
+                    "example": 2
+                  },
+                  "total_jadwal_aktif": {
+                    "type": "integer",
+                    "example": 3
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   }

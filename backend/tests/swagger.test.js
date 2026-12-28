@@ -20,7 +20,8 @@ const prefixes = {
     jenisPerawatanRoutes: '/api/jenis-perawatan',
     tanamanRoutes: '/api/tanaman',
     jadwalRoutes: '/api/jadwal',
-    jurnalRoutes: '/api/jurnal'
+    jurnalRoutes: '/api/jurnal',
+    chatbotRoutes: '/api/chatbot'
 };
 
 function routerOperations() {
@@ -41,10 +42,10 @@ function documentedOperations() {
     return Object.entries(spec.paths).flatMap(([p, item]) => Object.keys(item).map((m) => `${m} ${p}`));
 }
 
-test('OpenAPI memuat tepat operasi yang ada di router (28 endpoint)', () => {
+test('OpenAPI memuat tepat operasi yang ada di router (29 endpoint)', () => {
     const documented = documentedOperations().sort();
     assert.equal(spec.openapi, '3.0.3');
-    assert.equal(documented.length, 28);
+    assert.equal(documented.length, 29);
     assert.deepEqual(documented, routerOperations().sort());
 });
 

@@ -56,7 +56,7 @@ const mountedPaths = routerStack
     .filter((layer) => layer.name === 'router' && layer.regexp)
     .map((layer) => layer.regexp.toString());
 
-const expectedPrefixes = ['auth', 'kategori', 'jenis-perawatan', 'tanaman', 'jadwal', 'jurnal'];
+const expectedPrefixes = ['auth', 'kategori', 'jenis-perawatan', 'tanaman', 'jadwal', 'jurnal', 'chatbot'];
 for (const prefix of expectedPrefixes) {
     assert(
         mountedPaths.some((p) => p.includes(prefix)),
@@ -67,11 +67,11 @@ for (const prefix of expectedPrefixes) {
 // 6. Verifikasi dokumentasi OpenAPI dan Postman Collection
 const spec = require('../docs/openapi.json');
 const operations = Object.values(spec.paths).reduce((total, item) => total + Object.keys(item).length, 0);
-assert.strictEqual(operations, 28, 'docs/openapi.json harus memuat 28 operasi');
+assert.strictEqual(operations, 29, 'docs/openapi.json harus memuat 29 operasi');
 
 const postman = require('../docs/PlantCare-API.postman_collection.json');
 const postmanCount = (postman.item || []).reduce((total, folder) => total + (folder.item || []).length, 0);
-assert.strictEqual(postmanCount, 28, 'docs/PlantCare-API.postman_collection.json harus memuat 28 request');
+assert.strictEqual(postmanCount, 29, 'docs/PlantCare-API.postman_collection.json harus memuat 29 request');
 
 // 7. Verifikasi layered architecture (Controller -> Service -> Repository)
 const modules = ['auth', 'kategori', 'jenisPerawatan', 'tanaman', 'jadwal', 'jurnal'];

@@ -25,8 +25,9 @@ function ensureDatabase() {
     return databaseReady;
 }
 
-// Dokumentasi Swagger dan status layanan dapat diakses tanpa koneksi basis data.
+// Dokumentasi Swagger, UI Chatbot, dan status layanan dapat diakses tanpa koneksi basis data.
 app.use(require('./docs/swagger'));
+app.use(require('./docs/chatbotUi'));
 
 app.get('/', (req, res) => {
     res.status(200).json({
@@ -63,6 +64,7 @@ app.use('/api/jenis-perawatan', require('./src/routes/jenisPerawatanRoutes'));
 app.use('/api/tanaman', require('./src/routes/tanamanRoutes'));
 app.use('/api/jadwal', require('./src/routes/jadwalRoutes'));
 app.use('/api/jurnal', require('./src/routes/jurnalRoutes'));
+app.use('/api/chatbot', require('./src/routes/chatbotRoutes'));
 
 // Handler 404 dengan format respons JSON seragam (SRS 4.4)
 app.use((req, res) => {

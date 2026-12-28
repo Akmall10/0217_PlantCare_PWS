@@ -241,8 +241,12 @@ router.get('/chatbot', (req, res) => {
                             <input id="plantJumlah" type="number" min="1" value="1" required>
                         </div>
                         <div class="field">
-                            <label for="plantInterval">Jadwal Siram (setiap N hari)</label>
+                            <label for="plantInterval">Jadwal Siram (setiap berapa hari)</label>
                             <input id="plantInterval" type="number" min="1" value="3" required>
+                        </div>
+                        <div class="field">
+                            <label for="plantJam">Jam Siram</label>
+                            <input id="plantJam" type="time" value="07:00" required>
                         </div>
                         <button class="btn" type="submit">Simpan Tanaman &amp; Jadwal</button>
                     </form>
@@ -379,6 +383,7 @@ router.get('/chatbot', (req, res) => {
                     return;
                 }
                 const interval = Number(el('plantInterval').value) || 3;
+                const jamSiram = el('plantJam').value || '07:00';
                 if (jnsSiram && json.data?.id) {
                     await apiFetch('/api/jadwal', {
                         method: 'POST',
@@ -387,7 +392,7 @@ router.get('/chatbot', (req, res) => {
                             jenis_perawatan_id: jnsSiram.id,
                             interval_hari: interval,
                             tanggal_berikutnya: addDaysIso(1),
-                            jam_perawatan: '07:00',
+                            jam_perawatan: jamSiram,
                             catatan: 'Jadwal otomatis saat tambah tanaman'
                         })
                     });
@@ -396,9 +401,10 @@ router.get('/chatbot', (req, res) => {
                 el('plantLokasi').value = '';
                 el('plantJumlah').value = '1';
                 el('plantInterval').value = '3';
+                el('plantJam').value = '07:00';
                 el('addPlantForm').classList.add('hidden');
                 await refreshStats();
-                appendMessage('assistant', 'Tanaman "' + json.data.nama + '" dan jadwal ' + (jnsSiram ? jnsSiram.nama : 'perawatan') + ' (tiap ' + interval + ' hari) berhasil ditambahkan! Coba tanya "Jadwal terdekat" sekarang.', 'Sistem');
+                appendMessage('assistant', 'Tanaman "' + json.data.nama + '" dan jadwal ' + (jnsSiram ? jnsSiram.nama : 'perawatan') + ' (tiap ' + interval + ' hari pukul ' + jamSiram + ') berhasil ditambahkan! Coba tanya "Jadwal terdekat" sekarang.', 'Sistem');
             } catch (_) {
                 appendMessage('assistant', 'Gagal terhubung ke server saat menambah tanaman.', 'Network Error');
             }

@@ -64,10 +64,14 @@ for (const prefix of expectedPrefixes) {
     );
 }
 
-// 6. Verifikasi dokumentasi OpenAPI
+// 6. Verifikasi dokumentasi OpenAPI dan Postman Collection
 const spec = require('../docs/openapi.json');
 const operations = Object.values(spec.paths).reduce((total, item) => total + Object.keys(item).length, 0);
 assert.strictEqual(operations, 28, 'docs/openapi.json harus memuat 28 operasi');
+
+const postman = require('../docs/PlantCare-API.postman_collection.json');
+const postmanCount = (postman.item || []).reduce((total, folder) => total + (folder.item || []).length, 0);
+assert.strictEqual(postmanCount, 28, 'docs/PlantCare-API.postman_collection.json harus memuat 28 request');
 
 // 7. Verifikasi layered architecture (Controller -> Service -> Repository)
 const modules = ['auth', 'kategori', 'jenisPerawatan', 'tanaman', 'jadwal', 'jurnal'];

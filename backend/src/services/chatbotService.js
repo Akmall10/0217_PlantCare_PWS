@@ -146,6 +146,9 @@ function createChatbotService({
                             context
                         };
                     }
+                } else {
+                    const errText = await response.text().catch(() => '');
+                    console.warn(`OpenRouter HTTP ${response.status} (${model}):`, errText.slice(0, 200));
                 }
             } catch (err) {
                 console.warn('OpenRouter request fallback:', err.message);

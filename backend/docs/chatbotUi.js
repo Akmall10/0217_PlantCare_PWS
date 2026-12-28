@@ -224,6 +224,25 @@ router.get('/chatbot', (req, res) => {
                         <span>Jadwal Aktif</span>
                     </div>
                 </div>
+                <div id="userQuickActions" style="display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px;">
+                    <button class="btn" id="seedDemoBtn" type="button">+ Isi 3 Tanaman &amp; Jadwal Contoh</button>
+                    <button class="btn btn-outline" id="toggleAddPlantBtn" type="button">+ Tambah Tanaman Manual</button>
+                    <form id="addPlantForm" class="hidden" style="background: var(--bg); padding: 10px; border-radius: 10px;">
+                        <div class="field">
+                            <label for="plantNama">Nama Tanaman</label>
+                            <input id="plantNama" type="text" placeholder="Contoh: Monstera" required>
+                        </div>
+                        <div class="field">
+                            <label for="plantLokasi">Lokasi</label>
+                            <input id="plantLokasi" type="text" placeholder="Contoh: Teras Depan">
+                        </div>
+                        <div class="field">
+                            <label for="plantJumlah">Jumlah Pot</label>
+                            <input id="plantJumlah" type="number" min="1" value="1" required>
+                        </div>
+                        <button class="btn" type="submit">Simpan Tanaman</button>
+                    </form>
+                </div>
                 <button class="btn btn-outline" id="logoutBtn" type="button">Logout</button>
             </div>
 
@@ -285,11 +304,142 @@ router.get('/chatbot', (req, res) => {
                 el('userNameLabel').textContent = session.user?.nama || 'Pengguna';
                 el('userEmailLabel').textContent = session.user?.email || '';
                 el('userRoleLabel').textContent = 'Role: ' + (session.user?.role || 'user');
+                const isAdmin = session.user?.role === 'admin';
+                el('userQuickActions').classList.toggle('hidden', isAdmin);
+                refreshStats();
             } else {
                 el('loggedOutView').classList.remove('hidden');
                 el('loggedInView').classList.add('hidden');
             }
         }
+
+        async function apiFetch(path, options = {}) {
+            const headers = { ...(options.headers || {}) };
+            if (session && session.accessToken) headers.Authorization = 'Bearer ' + session.accessToken;
+            if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+            const res = await fetch(path, { ...options, headers });
+            const json = await res.json().catch(() => ({}));
+            return { res, json };
+        }
+
+        async function refreshStats() {
+            if (!session || !session.accessToken) return;
+            try {
+                const [t, j] = await Promise.all([
+                    apiFetch('/api/tanaman'),
+                    apiFetch('/api/jadwal?status=aktif')
+                ]);
+                if (t.res.ok && Array.isArray(t.json.data)) el('statTanaman').textContent = t.json.data.length;
+                if (j.res.ok && Array.isArray(j.json.data)) el('statJadwal').textContent = j.json.data.length;
+            } catch (_) {}
+        }
+
+        function todayIso() {
+            return new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10);
+        }
+
+        function addDaysIso(days) {
+            const d = new Date(todayIso() + 'T00:00:00Z');
+            d.setUTCDate(d.getUTCDate() + days);
+            return d.toISOString().slice(0, 10);
+        }
+
+        el('toggleAddPlantBtn').addEventListener('click', () => {
+            el('addPlantForm').classList.toggle('hidden');
+        });
+
+        el('addPlantForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                const katRes = await apiFetch('/api/kategori');
+                const kategoriId = katRes.json.data?.[0]?.id;
+                if (!kategoriId) {
+                    appendMessage('assistant', 'Data kategori belum tersedia.', 'Sistem');
+                    return;
+                }
+                const payload = {
+                    kategori_id: kategoriId,
+                    nama: el('plantNama').value.trim(),
+                    tanggal_tanam: todayIso(),
+                    lokasi: el('plantLokasi').value.trim() || 'Teras Rumah',
+                    jumlah: Number(el('plantJumlah').value) || 1
+                };
+                const { res, json } = await apiFetch('/api/tanaman', { method: 'POST', body: JSON.stringify(payload) });
+                if (!res.ok) {
+                    appendMessage('assistant', json.message || 'Gagal menambah tanaman.', 'Error ' + res.status);
+                    return;
+                }
+                el('plantNama').value = '';
+                el('plantLokasi').value = '';
+                el('plantJumlah').value = '1';
+                el('addPlantForm').classList.add('hidden');
+                await refreshStats();
+                appendMessage('assistant', 'Tanaman "' + json.data.nama + '" berhasil ditambahkan ke database! Sekarang coba tanyakan koleksi tanaman Anda.', 'Sistem');
+            } catch (_) {
+                appendMessage('assistant', 'Gagal terhubung ke server saat menambah tanaman.', 'Network Error');
+            }
+        });
+
+        el('seedDemoBtn').addEventListener('click', async () => {
+            const btn = el('seedDemoBtn');
+            btn.disabled = true;
+            btn.textContent = 'Menambahkan data...';
+            try {
+                const [katRes, jnsRes] = await Promise.all([
+                    apiFetch('/api/kategori'),
+                    apiFetch('/api/jenis-perawatan')
+                ]);
+                const kategoris = katRes.json.data || [];
+                const jenisList = jnsRes.json.data || [];
+                if (!kategoris.length || !jenisList.length) {
+                    appendMessage('assistant', 'Data master kategori/jenis perawatan belum ditemukan.', 'Sistem');
+                    return;
+                }
+                const katDaun = kategoris.find((k) => /daun/i.test(k.nama)) || kategoris[0];
+                const katBunga = kategoris.find((k) => /bunga/i.test(k.nama)) || kategoris[0];
+                const jnsSiram = jenisList.find((j) => /siram/i.test(j.nama)) || jenisList[0];
+                const jnsPupuk = jenisList.find((j) => /pupuk/i.test(j.nama)) || jenisList[0];
+                const jnsPangkas = jenisList.find((j) => /pangkas/i.test(j.nama)) || jenisList[0];
+
+                const samples = [
+                    {
+                        plant: { kategori_id: katDaun.id, nama: 'Monstera Deliciosa', nama_latin: 'Monstera deliciosa', tanggal_tanam: todayIso(), lokasi: 'Ruang Tamu', jumlah: 1, catatan: 'Cahaya sedang tidak langsung' },
+                        schedule: { jenis_perawatan_id: jnsSiram.id, interval_hari: 3, tanggal_berikutnya: addDaysIso(1), jam_perawatan: '07:30', catatan: 'Siram secukupnya sampai lembab' }
+                    },
+                    {
+                        plant: { kategori_id: katBunga.id, nama: 'Anggrek Bulan', nama_latin: 'Phalaenopsis amabilis', tanggal_tanam: todayIso(), lokasi: 'Teras Depan', jumlah: 2, catatan: 'Media arang dan pakis' },
+                        schedule: { jenis_perawatan_id: jnsPupuk.id, interval_hari: 14, tanggal_berikutnya: addDaysIso(2), jam_perawatan: '08:00', catatan: 'Pupuk cair anggrek dosis rendah' }
+                    },
+                    {
+                        plant: { kategori_id: katDaun.id, nama: 'Lidah Mertua', nama_latin: 'Sansevieria trifasciata', tanggal_tanam: todayIso(), lokasi: 'Kamar Kerja', jumlah: 3, catatan: 'Tahan kering dan cahaya rendah' },
+                        schedule: { jenis_perawatan_id: jnsPangkas.id, interval_hari: 30, tanggal_berikutnya: addDaysIso(5), jam_perawatan: '16:30', catatan: 'Bersihkan ujung daun kering' }
+                    }
+                ];
+
+                let createdPlants = 0;
+                for (const item of samples) {
+                    const pRes = await apiFetch('/api/tanaman', { method: 'POST', body: JSON.stringify(item.plant) });
+                    if (pRes.res.ok && pRes.json.data?.id) {
+                        createdPlants++;
+                        await apiFetch('/api/jadwal', {
+                            method: 'POST',
+                            body: JSON.stringify({ tanaman_id: pRes.json.data.id, ...item.schedule })
+                        });
+                    }
+                }
+                await refreshStats();
+                appendMessage(
+                    'assistant',
+                    'Berhasil menambahkan ' + createdPlants + ' tanaman contoh (Monstera Deliciosa, Anggrek Bulan, Lidah Mertua) beserta jadwal perawatannya! Sekarang coba klik "Koleksi tanaman" atau "Jadwal terdekat".',
+                    'Sistem'
+                );
+            } catch (_) {
+                appendMessage('assistant', 'Gagal menambahkan data contoh.', 'Network Error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '+ Isi 3 Tanaman & Jadwal Contoh';
+            }
+        });
 
         function setAuthMode(mode) {
             authMode = mode;
